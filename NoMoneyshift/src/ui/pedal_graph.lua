@@ -8,6 +8,9 @@
 -- switched on), then FL, FR, RL and RR lockups (optional).
 
 local PedalColors = require("src.ui.pedal_colors")
+local ColumnMerge = require("src.core.column_merge")
+
+local mergeColumns = ColumnMerge.build
 
 local COLOR_PLOT = PedalColors.PLOT
 local COLOR_GRID = PedalColors.GRID
@@ -28,6 +31,8 @@ local ABS_LINE_WIDTH = 3
 -- Reused vectors: no per-frame vec2 allocations while drawing.
 local p1 = vec2()
 local p2 = vec2()
+-- Reused merge output, one series at a time.
+local merged = ColumnMerge.new()
 
 -- Layout of the current draw call (set by PedalGraph.draw).
 local x0, y0, x1, y1, stepX = 0, 0, 0, 0, 1
@@ -45,11 +50,15 @@ local function sampleY(v)
     return y1 - v * (y1 - y0)
 end
 
-local function drawSeries(values, color)
+-- Merged to at most two points per pixel column (ColumnMerge), so a long
+-- history costs no more to draw than a short one.
+local function drawSeries(trace, values, color)
     if count < 2 then return end
+    mergeColumns(merged, trace, values, x1, stepX)
+    local xs, vs = merged.x, merged.v
     ui.pathClear()
-    for k = 1, count do
-        p1:set(sampleX(k), sampleY(values[slot(k)]))
+    for i = 1, merged.n do
+        p1:set(xs[i], sampleY(vs[i]))
         ui.pathLineTo(p1)
     end
     ui.pathStroke(color, false, LINE_WIDTH)
@@ -111,10 +120,10 @@ function PedalGraph.draw(trace, rect, view)
     base = trace.head - count - 1
     stepX = (x1 - x0) / max(1, cap - 1)
     drawPlot()
-    if view.showHandbrake then drawSeries(trace.handbrake, COLOR_HANDBRAKE) end
-    drawSeries(trace.clutch, COLOR_CLUTCH)
-    drawSeries(trace.gas, COLOR_GAS)
-    drawSeries(trace.brake, COLOR_BRAKE)
+    if view.showHandbrake then drawSeries(trace, trace.handbrake, COLOR_HANDBRAKE) end
+    drawSeries(trace, trace.clutch, COLOR_CLUTCH)
+    drawSeries(trace, trace.gas, COLOR_GAS)
+    drawSeries(trace, trace.brake, COLOR_BRAKE)
     drawAbsBrake(trace)
     local top, h, step = rect.laneTop, rect.laneHeight, rect.laneStep
     if view.hasAbs then

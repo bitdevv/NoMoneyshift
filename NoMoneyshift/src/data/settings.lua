@@ -38,6 +38,9 @@ local DEFAULTS = {
     pedalTraceSeconds = 5,
     pedalShowHandbrake = true,
     pedalShowLockups = true,
+    -- Pedal window: ABS and lockup flags stay on this long after they were
+    -- last detected, so pulses read as one event (0 = raw).
+    pedalFlagHoldMs = 30,
     -- Internal: auto shift switched the H-shifter off and must turn it back
     -- on. Persisted so the restore survives a session ending in between.
     restoreHShifter = false,

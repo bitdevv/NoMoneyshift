@@ -20,7 +20,7 @@ local MIN_SECONDS = 1
 local floor = math.floor
 
 local function clear(trace)
-    trace.count, trace.head, trace.acc = 0, 0, 0
+    trace.count, trace.head, trace.acc, trace.total = 0, 0, 0, 0
     trace.pendingAbs = false
     for w = 1, WHEELS do trace.pendingLock[w] = false end
     trace.version = trace.version + 1
@@ -32,6 +32,8 @@ end
 function PedalTrace.new(seconds)
     local trace = {
         cap = 0, count = 0, head = 0, acc = 0, seconds = 0,
+        -- Samples pushed since the last clear (stable sample numbers).
+        total = 0,
         gas = {}, brake = {}, clutch = {}, handbrake = {}, abs = {}, lock = {},
         pendingAbs = false, pendingLock = {},
         -- Bumped on reset or resize.
@@ -66,7 +68,7 @@ end
 
 local function push(trace, gas, brake, clutch, handbrake)
     local i = trace.head % trace.cap + 1
-    trace.head = i
+    trace.head, trace.total = i, trace.total + 1
     if trace.count < trace.cap then trace.count = trace.count + 1 end
     trace.gas[i], trace.brake[i], trace.clutch[i], trace.handbrake[i] = gas, brake, clutch, handbrake
     trace.abs[i] = trace.pendingAbs
