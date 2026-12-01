@@ -15,11 +15,13 @@ local ShifterMode = require("src.data.shifter_mode")
 local DynoWindow = require("src.ui.dyno_window")
 local GWindow = require("src.ui.g_window")
 local PedalWindow = require("src.ui.pedal_window")
+local SteerWindow = require("src.ui.steer_window")
 
 local drawHUD = HUD.draw
 local updateDyno = DynoWindow.update
 local updateG = GWindow.update
 local updatePedals = PedalWindow.update
+local updateSteer = SteerWindow.update
 local advise = ShiftPoints.advise
 local refreshRatios = CarSpecs.refreshRatios
 local updateAverage = LapAverage.update
@@ -39,6 +41,7 @@ local WINDOW_MAIN = "noshift"
 local WINDOW_DYNO = "dyno"
 local WINDOW_G = "gforce"
 local WINDOW_PEDALS = "pedals"
+local WINDOW_STEER = "steering"
 -- Older CSP without ac.isWindowOpen: treat every window as open.
 local isWindowOpen = ac.isWindowOpen or function(_) return true end
 
@@ -159,16 +162,6 @@ local function updateAutoShift(dt)
     end
 end
 
--- Gauge scale: the car's own DISPLAY_MAX_BOOST when set, else the modelled peak.
-local function boostGaugeMax(spec, curve)
-    local display = 0.0
-    for i = 1, #spec.turbos do
-        display = display + spec.turbos[i].displayMaxBoost
-    end
-    if display > 0 then return display end
-    return TorqueCurve.peakBoost(curve)
-end
-
 -- The upshift ceiling only applies while auto shift is on; manual cues keep
 -- the true optimum (which may be the limiter itself).
 local function rebuildPoints()
@@ -192,7 +185,7 @@ local function init()
         return
     end
     state.spec, state.curve = spec, curve
-    state.boostMax = boostGaugeMax(spec, curve)
+    state.boostMax = TorqueCurve.gaugeMaxBoost(curve, spec.turbos)
     DynoWindow.init(curve, spec.limiter, settings)
     refreshRatios(CAR_INDEX, spec.ratios)
     refreshRoadSpeedInputs()
@@ -249,6 +242,7 @@ function script.update(dt)
     end
     if isWindowOpen(WINDOW_G) then updateG(car, paused and 0 or dt) end
     if isWindowOpen(WINDOW_PEDALS) then updatePedals(car, paused and 0 or dt, settings) end
+    if isWindowOpen(WINDOW_STEER) then updateSteer(car, paused and 0 or dt, settings) end
 end
 
 function script.windowMain(dt)
@@ -274,6 +268,10 @@ function script.windowPedals(dt)
     PedalWindow.draw()
 end
 
+function script.windowSteering(dt)
+    SteerWindow.draw()
+end
+
 -- Settings window callback: draw into the persisted settings, refresh the
 -- plain copy, then let the window pick up the change (apply may be nil).
 local function settingsWindow(draw, apply)
@@ -285,8 +283,9 @@ local function settingsWindow(draw, apply)
 end
 script.windowGForceSettings = settingsWindow(GWindow.drawSettings, GWindow.applySettings)
 script.windowDynoSettings = settingsWindow(DynoWindow.drawSettings, DynoWindow.applySettings)
--- The pedal window reads its setting every update.
+-- The pedal and steering windows read their settings every update.
 script.windowPedalsSettings = settingsWindow(PedalWindow.drawSettings, nil)
+script.windowSteeringSettings = settingsWindow(SteerWindow.drawSettings, nil)
 
 function script.windowSettings(dt)
     local pointsChanged = SettingsPanel.draw(stored, Settings.reset, state.autoShiftStatus)

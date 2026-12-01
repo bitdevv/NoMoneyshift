@@ -41,6 +41,10 @@ local DEFAULTS = {
     -- Pedal window: ABS and lockup flags stay on this long after they were
     -- last detected, so pulses read as one event (0 = raw).
     pedalFlagHoldMs = 30,
+    -- Steering / FFB window: seconds of history shown, which series to show.
+    steerTraceSeconds = 5,
+    steerShowSteering = true,
+    steerShowFfb = true,
     -- Internal: auto shift switched the H-shifter off and must turn it back
     -- on. Persisted so the restore survives a session ending in between.
     restoreHShifter = false,

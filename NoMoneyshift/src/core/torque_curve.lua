@@ -106,6 +106,20 @@ function TorqueCurve.peakBoost(curve)
     return total
 end
 
+--- Boost gauge scale: the car's own DISPLAY_MAX_BOOST when set, else the
+-- modelled peak.
+-- @param curve table From TorqueCurve.new
+-- @param turbos table Raw turbo specs with displayMaxBoost (CarSpecs)
+-- @return number Boost in bar
+function TorqueCurve.gaugeMaxBoost(curve, turbos)
+    local display = 0.0
+    for i = 1, #turbos do
+        display = display + (turbos[i].displayMaxBoost or 0)
+    end
+    if display > 0 then return display end
+    return TorqueCurve.peakBoost(curve)
+end
+
 --- @return number Lowest rpm covered by the curve
 function TorqueCurve.minRpm(curve)
     return curve.rpm[1]

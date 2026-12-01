@@ -8,15 +8,22 @@ local Gearbox = {}
 local controls = nil
 local unavailable = false
 
--- The override object also carries pedals and steering; make sure it only
--- passes the driver's own inputs through.
-local function neutralize(c)
-    c.steer = math.huge
+-- Pedal values that, combined with the driver's input, leave it unchanged.
+-- The values copied in during a lift must be cleared here when the pedal is
+-- handed back: combined, a leftover brake would hold the brake on for good.
+local function neutralizePedals(c)
+    c.combineAxis = true
     c.gas = 0
     c.brake = 0
     c.handbrake = 0
     c.clutch = 1
-    c.combineAxis = true
+end
+
+-- The override object also carries pedals and steering; make sure it only
+-- passes the driver's own inputs through.
+local function neutralize(c)
+    c.steer = math.huge
+    neutralizePedals(c)
     c.requestedGearIndex = 0
     c.gearUp = false
     c.gearDown = false
@@ -60,8 +67,7 @@ function Gearbox.overrideGas(carIndex, gas, car)
     local c = acquire(carIndex)
     if not c then return false end
     if gas == nil then
-        c.combineAxis = true
-        c.gas = 0
+        neutralizePedals(c)
         return true
     end
     c.combineAxis = false
