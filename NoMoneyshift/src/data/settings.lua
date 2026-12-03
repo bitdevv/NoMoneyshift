@@ -45,6 +45,13 @@ local DEFAULTS = {
     steerTraceSeconds = 5,
     steerShowSteering = true,
     steerShowFfb = true,
+    -- Shenanigans window: flash the high beams while a bound button is held
+    -- (at this many Hz), and honk the horn after crashing into a car / the track.
+    shenFlashEnabled = true,
+    shenFlashHz = 6,
+    shenCrashBeep = false,
+    shenCrashCars = true,
+    shenCrashTrack = true,
     -- Internal: auto shift switched the H-shifter off and must turn it back
     -- on. Persisted so the restore survives a session ending in between.
     restoreHShifter = false,

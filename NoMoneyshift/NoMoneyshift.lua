@@ -16,6 +16,8 @@ local DynoWindow = require("src.ui.dyno_window")
 local GWindow = require("src.ui.g_window")
 local PedalWindow = require("src.ui.pedal_window")
 local SteerWindow = require("src.ui.steer_window")
+local ShenanigansWindow = require("src.ui.shenanigans_window")
+local Shenanigans = require("src.data.shenanigans")
 
 local drawHUD = HUD.draw
 local updateDyno = DynoWindow.update
@@ -42,13 +44,12 @@ local WINDOW_DYNO = "dyno"
 local WINDOW_G = "gforce"
 local WINDOW_PEDALS = "pedals"
 local WINDOW_STEER = "steering"
+local WINDOW_SHENANIGANS = "shenanigans"
 -- Older CSP without ac.isWindowOpen: treat every window as open.
 local isWindowOpen = ac.isWindowOpen or function(_) return true end
-
 local CAR_INDEX = 0
 -- Setup changes (gear ratios) are picked up by polling live physics.
 local RATIO_POLL_SECONDS = 1.0
-
 local car = ac.getCar(CAR_INDEX)
 local sim = ac.getSim()
 -- `stored` is the persisted storage table (metamethod access); `settings` is a
@@ -243,6 +244,7 @@ function script.update(dt)
     if isWindowOpen(WINDOW_G) then updateG(car, paused and 0 or dt) end
     if isWindowOpen(WINDOW_PEDALS) then updatePedals(car, paused and 0 or dt, settings) end
     if isWindowOpen(WINDOW_STEER) then updateSteer(car, paused and 0 or dt, settings) end
+    Shenanigans.update(isWindowOpen(WINDOW_SHENANIGANS), car, paused and 0 or dt, settings)
 end
 
 function script.windowMain(dt)
@@ -260,16 +262,14 @@ function script.windowDyno(dt)
     DynoWindow.draw(car, stored, settings, state.message)
 end
 
-function script.windowGForce(dt)
-    GWindow.draw()
-end
+function script.windowGForce(dt) GWindow.draw() end
+function script.windowPedals(dt) PedalWindow.draw() end
+function script.windowSteering(dt) SteerWindow.draw() end
 
-function script.windowPedals(dt)
-    PedalWindow.draw()
-end
-
-function script.windowSteering(dt)
-    SteerWindow.draw()
+-- Toggles write into the persisted settings; update() reads the plain copy.
+function script.windowShenanigans(dt)
+    ShenanigansWindow.draw(stored)
+    Settings.copy(stored, settings)
 end
 
 -- Settings window callback: draw into the persisted settings, refresh the

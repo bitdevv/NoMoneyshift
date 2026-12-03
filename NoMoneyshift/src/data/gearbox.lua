@@ -27,6 +27,7 @@ local function neutralize(c)
     c.requestedGearIndex = 0
     c.gearUp = false
     c.gearDown = false
+    c.horn = false
 end
 
 local function acquire(carIndex)
@@ -51,6 +52,18 @@ function Gearbox.request(carIndex, direction)
     if not c then return false end
     c.gearUp = direction == "up"
     c.gearDown = direction == "down"
+    return true
+end
+
+--- Holds the horn down or lets it go (the driver's own horn button still works).
+-- @param carIndex integer 0-based car index
+-- @param on boolean
+-- @return boolean False when CSP refused the controls override
+function Gearbox.setHorn(carIndex, on)
+    if not on and controls == nil then return not unavailable end
+    local c = acquire(carIndex)
+    if not c then return false end
+    c.horn = on
     return true
 end
 
